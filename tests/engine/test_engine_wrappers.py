@@ -39,6 +39,18 @@ def test_multi_engine_honors_healthy_model_removal(monkeypatch):
     assert multi.engine_key_for("private/model") is None
 
 
+def test_multi_engine_prefers_first_engine_for_duplicate_model_id():
+    preferred = _FakeStreamFullEngine([])
+    preferred.list_models = lambda: ["free-vol"]
+    duplicate = _FakeStreamFullEngine([])
+    duplicate.list_models = lambda: ["free-vol"]
+
+    multi = MultiEngine([("vllm", preferred), ("lmstudio", duplicate)])
+
+    assert multi.engine_key_for("free-vol") == "vllm"
+    assert multi._engine_for("free-vol") is preferred
+
+
 # ---------------------------------------------------------------------------
 # Fake engine that yields predetermined StreamChunks via stream_full
 # ---------------------------------------------------------------------------

@@ -99,10 +99,12 @@ export function InputArea() {
   const setStreamState = useAppStore((s) => s.setStreamState);
   const resetStream = useAppStore((s) => s.resetStream);
   const modelLoading = useAppStore((s) => s.modelLoading);
+  const modelsLoading = useAppStore((s) => s.modelsLoading);
   const deepResearch = useAppStore((s) => s.deepResearch);
   const setDeepResearch = useAppStore((s) => s.setDeepResearch);
   const corpusSync = useResearchCorpusSync(deepResearch);
   const isCurrentChatStreaming = streamState.isStreaming && streamState.conversationId === activeId;
+  const waitingForModels = modelsLoading && !selectedModel;
 
   const {
     state: speechState,
@@ -175,6 +177,7 @@ export function InputArea() {
   const sendMessage = useCallback(async () => {
     const content = input.trim();
     if (!content || streamState.isStreaming) return;
+    if (waitingForModels) return;
     if (!selectedModel) {
       toast.error('Pick a model first (⌘K)');
       return;
@@ -544,6 +547,7 @@ export function InputArea() {
     deepResearch,
     temperature,
     maxTokens,
+    waitingForModels,
   ]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -600,11 +604,17 @@ export function InputArea() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={selectedModel ? 'Message OpenJarvis...' : 'Pick a model first (⌘K)...'}
+          placeholder={
+            selectedModel
+              ? 'Message OpenJarvis...'
+              : modelsLoading
+                ? 'Loading available models...'
+                : 'Pick a model first (⌘K)...'
+          }
           rows={1}
           className="flex-1 bg-transparent outline-none resize-none text-sm leading-relaxed"
           style={{ color: 'var(--color-text)', maxHeight: '200px' }}
-          disabled={streamState.isStreaming || modelLoading}
+          disabled={streamState.isStreaming || modelLoading || waitingForModels}
         />
         {isCurrentChatStreaming ? (
           <button
