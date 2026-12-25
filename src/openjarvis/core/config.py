@@ -375,7 +375,7 @@ class OllamaEngineConfig:
 class VLLMEngineConfig:
     """Per-engine config for vLLM."""
 
-    host: str = ""
+    host: str = "http://localhost:8000"
 
 
 @dataclass(slots=True)
