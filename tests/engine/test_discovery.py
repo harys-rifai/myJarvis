@@ -73,10 +73,14 @@ def test_vllm_discovery_prefers_env_host_over_default_config(monkeypatch):
     config = JarvisConfig()
 
     engine = _make_engine("vllm", config)
+    config.engine.vllm.host = "http://127.0.0.1:8000"
+    configured_engine = _make_engine("vllm", config)
     try:
         assert engine._host == "http://127.0.0.1:20128"
+        assert configured_engine._host == "http://127.0.0.1:8000"
     finally:
         engine.close()
+        configured_engine.close()
 
 
 class TestDiscoverEngines:
