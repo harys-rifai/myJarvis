@@ -1426,7 +1426,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
                         Ok(true) => {
                             let mut s = status.lock().await;
                             s.error = Some(format!(
-                                "An API server is already running on port {}, but OpenJarvis cannot securely apply your new inference API key to a server it did not start. Stop that server, then try setup again.",
+                                "An API server is already running on port {}, and OpenJarvis did not send your key to it. Stop the existing OpenJarvis server with `jarvis stop`, or free this port, then try setup again.",
                                 JARVIS_PORT,
                             ));
                             return;

@@ -1,20 +1,48 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export DATABASE_URL="postgresql://postgres:Password09!@localhost:5006/db_jarvis"
-export NIM_HOST="http://localhost:20128"
-export NIM_API_KEY="sk-323b1494451d082d-0ovg49-7108eb06"
-cd "$(dirname "$0")"
 
-API_PORT=8000
-
-# Release the API port from a previous dev server so `jarvis gui` can start clean.
-if command -v netstat >/dev/null 2>&1; then
-  OLD_PID=$(netstat -ano | awk '$4 ~ /:8000$/ && /LISTENING/ {print $5}' | tail -1)
-  if [ -n "${OLD_PID:-}" ]; then
-    echo "Stopping previous process on :${API_PORT} (pid ${OLD_PID})"
-    taskkill /PID "${OLD_PID}" /F >/dev/null 2>&1 || true
-    sleep 2
+if [[ -z "${VLLM_HOST:-}" ]]; then
+  if [[ -t 0 ]]; then
+    read -r -p "9Router API URL [http://localhost:20128]: " VLLM_HOST
+    VLLM_HOST="${VLLM_HOST:-http://localhost:20128}"
+  else
+    echo "Set VLLM_HOST or run this script in an interactive terminal." >&2
+    exit 1
   fi
 fi
 
-exec uv run jarvis gui --api-port "${API_PORT}"
+if [[ -z "${VLLM_API_KEY:-}" ]]; then
+  if [[ -t 0 ]]; then
+    read -r -s -p "9Router API key: " VLLM_API_KEY
+    printf '\n'
+  else
+    echo "Set VLLM_API_KEY or run this script in an interactive terminal." >&2
+    exit 1
+  fi
+fi
+
+if [[ -z "${VLLM_API_KEY}" ]]; then
+  echo "The 9Router API key cannot be empty." >&2
+  exit 1
+fi
+
+VLLM_MODEL="${VLLM_MODEL:-bigcode/starcoder2-15b}"
+
+# OpenJarvis appends /v1 to the base URL when calling OpenAI-compatible APIs.
+VLLM_HOST="${VLLM_HOST%/}"
+VLLM_HOST="${VLLM_HOST%/v1}"
+export VLLM_HOST VLLM_API_KEY
+
+cd "$(dirname "$0")"
+
+API_PORT=8000
+GUI_PORT=5173
+
+# Stop only a server and frontend owned by the OpenJarvis CLI.
+uv run jarvis stop >/dev/null 2>&1 || true
+
+exec uv run jarvis gui \
+  --api-port "${API_PORT}" \
+  --frontend-port "${GUI_PORT}" \
+  --engine vllm \
+  --model "${VLLM_MODEL}"

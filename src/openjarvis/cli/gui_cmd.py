@@ -461,9 +461,18 @@ def _ensure_frontend_dependencies(frontend: Path, npm: str) -> None:
 @click.option(
     "--api-port", default=8000, show_default=True, type=click.IntRange(1, 65535)
 )
+@click.option("-e", "--engine", "engine_key", default=None, help="Inference engine.")
+@click.option("-m", "--model", "model_name", default=None, help="Inference model ID.")
 @click.option("--no-server", is_flag=True, help="Do not start the API server.")
 @click.option("--no-browser", is_flag=True, help="Only start the frontend.")
-def gui(frontend_port: int, api_port: int, no_server: bool, no_browser: bool) -> None:
+def gui(
+    frontend_port: int,
+    api_port: int,
+    engine_key: str | None,
+    model_name: str | None,
+    no_server: bool,
+    no_browser: bool,
+) -> None:
     """Start the browser-based graphical mode in the default browser.
 
     This command is intended for source checkouts. For an installed desktop
@@ -485,10 +494,20 @@ def gui(frontend_port: int, api_port: int, no_server: bool, no_browser: bool) ->
     _check_frontend_port(frontend_port)
     _ensure_frontend_dependencies(frontend, npm)
 
+    if no_server and (engine_key or model_name):
+        raise click.ClickException(
+            "--engine and --model only apply when this command starts the API server."
+        )
+
     # `jarvis start` exits non-zero when a daemon is already registered, so
     # without this a perfectly healthy API turned into the misleading "Could
     # not start the OpenJarvis API server." Adopt it instead.
     if not no_server and _api_healthy(api_port):
+        if engine_key or model_name:
+            raise click.ClickException(
+                "An API server is already running. Stop it before starting "
+                "the GUI with a different --engine or --model."
+            )
         if not _daemon_pid_alive(api_port, require_ready=True):
             raise click.ClickException(
                 f"API port {api_port} is already serving an unregistered service. "
@@ -508,20 +527,21 @@ def gui(frontend_port: int, api_port: int, no_server: bool, no_browser: bool) ->
                 "uv is required to start the API with desktop dependencies. "
                 "Install uv or use --no-server with an already-running API."
             )
-        server = subprocess.run(
-            [
-                uv,
-                "run",
-                "--extra",
-                "desktop",
-                "jarvis",
-                "start",
-                "--port",
-                str(api_port),
-            ],
-            cwd=frontend.parent,
-            check=False,
-        )
+        command = [
+            uv,
+            "run",
+            "--extra",
+            "desktop",
+            "jarvis",
+            "start",
+            "--port",
+            str(api_port),
+        ]
+        if engine_key:
+            command.extend(["--engine", engine_key])
+        if model_name:
+            command.extend(["--model", model_name])
+        server = subprocess.run(command, cwd=frontend.parent, check=False)
         if server.returncode != 0:
             raise click.ClickException("Could not start the OpenJarvis API server.")
 

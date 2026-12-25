@@ -44,7 +44,17 @@ def test_gui_custom_ports_use_project_root_and_same_origin_proxy(
     ):
         result = CliRunner().invoke(
             gui_cmd.gui,
-            ["--frontend-port", "5180", "--api-port", "8123", "--no-browser"],
+            [
+                "--frontend-port",
+                "5180",
+                "--api-port",
+                "8123",
+                "--engine",
+                "vllm",
+                "--model",
+                "router/free-model",
+                "--no-browser",
+            ],
         )
 
     assert result.exit_code == 0, result.output
@@ -60,6 +70,10 @@ def test_gui_custom_ports_use_project_root_and_same_origin_proxy(
             "start",
             "--port",
             "8123",
+            "--engine",
+            "vllm",
+            "--model",
+            "router/free-model",
         ],
         cwd=tmp_path,
         check=False,
@@ -78,7 +92,7 @@ def test_gui_custom_ports_use_project_root_and_same_origin_proxy(
     ]
     assert kwargs["cwd"] == frontend
     assert kwargs["env"]["OPENJARVIS_VITE_PROXY_TARGET"] == "http://127.0.0.1:8123"
-    assert kwargs["env"]["VITE_API_URL"] == ""
+    assert kwargs["env"]["VITE_API_URL"] == "http://127.0.0.1:5180"
     wait_for_port.assert_called_once_with(
         process, "127.0.0.1", 5180, on_poll=owner_type.return_value.refresh
     )
