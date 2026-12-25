@@ -70,6 +70,36 @@ change the provider or enter a shared server key. For Tunnel or Tailscale
 access, use HTTPS, change the router dashboard's default password, and expose
 dashboard access only when needed.
 
+### Run the web app with 9Router
+
+From a source checkout on the machine running 9Router, start the included
+launcher:
+
+```bash
+sh run.sh
+```
+
+It defaults to `http://localhost:20128`, prompts for the 9Router API key without
+echoing it, and selects `free-vol`. The key is passed to the OpenJarvis server
+process only; it is not saved in the script or sent to browser clients. Choose
+an available model ID from 9Router's `/v1/models` response if `free-vol` is not
+available on your account. Override the defaults with `VLLM_HOST`,
+`VLLM_API_KEY`, and `VLLM_MODEL` in the protected server environment.
+
+Open the web UI at `http://127.0.0.1:5173`. A separate OpenAI-compatible client
+on the same machine should use:
+
+| Setting | Value |
+|---|---|
+| Base URL | `http://127.0.0.1:8000/v1` |
+| Model | The ID reported by 9Router, for example `free-vol` |
+| Client API key | Leave blank unless OpenJarvis API authentication is enabled |
+
+The 9Router API key is an upstream server secret; do not put it in the web UI or
+a browser-based client. For clients on other machines, configure authenticated
+HTTPS access to the OpenJarvis API rather than exposing the development web
+server or an unauthenticated API port.
+
 ## Endpoints
 
 ### `POST /v1/chat/completions`

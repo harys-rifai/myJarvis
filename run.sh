@@ -26,7 +26,7 @@ if [[ -z "${VLLM_API_KEY}" ]]; then
   exit 1
 fi
 
-VLLM_MODEL="${VLLM_MODEL:-bigcode/starcoder2-15b}"
+VLLM_MODEL="${VLLM_MODEL:-free-vol}"
 
 # OpenJarvis appends /v1 to the base URL when calling OpenAI-compatible APIs.
 VLLM_HOST="${VLLM_HOST%/}"
