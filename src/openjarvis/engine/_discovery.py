@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Tuple
 
@@ -65,7 +66,10 @@ def _make_engine(key: str, config: JarvisConfig) -> InferenceEngine:
 
     host_attr = _HOST_MAP.get(key)
     if host_attr is not None:
-        host = getattr(config.engine, host_attr, None)
+        env_prefix = key.upper().replace("-", "_")
+        host = os.environ.get(f"{env_prefix}_HOST") or getattr(
+            config.engine, host_attr, None
+        )
         if host:
             return cls(host=host)
     return cls()

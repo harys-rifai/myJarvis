@@ -65,6 +65,20 @@ def test_ollama_discovery_normalizes_env_and_explicit_hosts(monkeypatch):
         from_env.close()
 
 
+def test_vllm_discovery_prefers_env_host_over_default_config(monkeypatch):
+    from openjarvis.engine.openai_compat_engines import VLLMEngine
+
+    EngineRegistry.register_value("vllm", VLLMEngine)
+    monkeypatch.setenv("VLLM_HOST", "http://127.0.0.1:20128")
+    config = JarvisConfig()
+
+    engine = _make_engine("vllm", config)
+    try:
+        assert engine._host == "http://127.0.0.1:20128"
+    finally:
+        engine.close()
+
+
 class TestDiscoverEngines:
     def test_only_healthy_returned(self) -> None:
         _reg("healthy", "healthy")
